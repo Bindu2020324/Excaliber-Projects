@@ -1,0 +1,227 @@
+import React, { useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Flame, Trophy, Target, BookOpen, Zap, Award } from "lucide-react";
+import { motion } from "framer-motion";
+import { format, isToday } from "date-fns";
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+
+  const { data: user, refetch: refetchUser } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: progress } = useQuery({
+    queryKey: ['userProgress', user?.email],
+    queryFn: () => base44.entities.UserProgress.filter({ user_email: user.email }),
+    enabled: !!user,
+    initialData: [],
+  });
+
+  const { data: badges } = useQuery({
+    queryKey: ['userBadges', user?.email],
+    queryFn: () => base44.entities.Badge.filter({ user_email: user.email }, '-earned_date', 5),
+    enabled: !!user,
+    initialData: [],
+  });
+
+  useEffect(() => {
+    if (!user?.class_number) {
+      navigate(createPageUrl("Onboarding"));
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
+    const updateStreak = async () => {
+      if (!user) return;
+      
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const lastActivity = user.last_activity_date;
+
+      if (!isToday(new Date(lastActivity || 0))) {
+        const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
+        const newStreak = lastActivity === yesterday ? (user.current_streak || 0) + 1 : 1;
+        
+        await base44.auth.updateMe({
+          current_streak: newStreak,
+          longest_streak: Math.max(newStreak, user.longest_streak || 0),
+          last_activity_date: today
+        });
+        refetchUser();
+      }
+    };
+
+    updateStreak();
+  }, [user, refetchUser]);
+
+  const completedLevels = progress.filter(p => p.completed).length;
+  const totalXP = user?.total_xp || 0;
+  const currentLevel = user?.level || 1;
+  const xpForNextLevel = currentLevel * 100;
+  const xpProgress = (totalXP % xpForNextLevel) / xpForNextLevel * 100;
+
+  const stats = [
+    {
+      icon: Flame,
+      label: "Current Streak",
+      value: user?.current_streak || 0,
+      color: "from-orange-500 to-red-500",
+      bgColor: "from-orange-50 to-red-50"
+    },
+    {
+      icon: Target,
+      label: "Levels Completed",
+      value: completedLevels,
+      color: "from-green-500 to-emerald-500",
+      bgColor: "from-green-50 to-emerald-50"
+    },
+    {
+      icon: Trophy,
+      label: "Total XP",
+      value: totalXP,
+      color: "from-yellow-500 to-amber-500",
+      bgColor: "from-yellow-50 to-amber-50"
+    },
+    {
+      icon: Award,
+      label: "Badges Earned",
+      value: badges.length,
+      color: "from-purple-500 to-pink-500",
+      bgColor: "from-purple-50 to-pink-50"
+    }
+  ];
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+            Welcome back, {user?.full_name?.split(' ')[0] || 'Learner'}! 👋
+          </h1>
+          <p className="text-gray-600">Continue your learning journey</p>
+        </motion.div>
+
+        <Card className="bg-gradient-to-br from-green-500 to-blue-600 text-white border-none shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-white/80 text-sm mb-1">Your Level</p>
+                <p className="text-4xl font-bold">Level {currentLevel}</p>
+              </div>
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
+                <Zap className="w-8 h-8" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>{totalXP % xpForNextLevel} XP</span>
+                <span>{xpForNextLevel} XP</span>
+              </div>
+              <Progress value={xpProgress} className="h-3 bg-white/20" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((stat, index) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <Card className={`bg-gradient-to-br ${stat.bgColor} border-none shadow-md hover:shadow-lg transition-shadow`}>
+                <CardContent className="p-6">
+                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${stat.color} flex items-center justify-center mb-3 shadow-md`}>
+                    <stat.icon className="w-6 h-6 text-white" />
+                  </div>
+                  <p className="text-3xl font-bold text-gray-900 mb-1">{stat.value}</p>
+                  <p className="text-sm text-gray-600">{stat.label}</p>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-6">
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-purple-500" />
+                Recent Badges
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {badges.length > 0 ? (
+                <div className="space-y-3">
+                  {badges.map((badge) => (
+                    <div key={badge.id} className="flex items-center gap-3 p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl">
+                      <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center shadow-md">
+                        <Trophy className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-gray-900">{badge.badge_name}</p>
+                        <p className="text-sm text-gray-500">{format(new Date(badge.earned_date), 'MMM d, yyyy')}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-gray-500 py-8">Complete levels to earn badges!</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-blue-500" />
+                Quick Actions
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(createPageUrl("Subjects"))}
+                className="w-full p-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl shadow-md hover:shadow-lg transition-all text-left"
+              >
+                <p className="font-semibold text-lg mb-1">Continue Learning</p>
+                <p className="text-sm text-white/80">Pick up where you left off</p>
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(createPageUrl("Contests"))}
+                className="w-full p-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl shadow-md hover:shadow-lg transition-all text-left"
+              >
+                <p className="font-semibold text-lg mb-1">Weekly Contest</p>
+                <p className="text-sm text-white/80">Compete with other students</p>
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(createPageUrl("PDFQuiz"))}
+                className="w-full p-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl shadow-md hover:shadow-lg transition-all text-left"
+              >
+                <p className="font-semibold text-lg mb-1">Upload & Learn</p>
+                <p className="text-sm text-white/80">Generate quiz from your notes</p>
+              </motion.button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

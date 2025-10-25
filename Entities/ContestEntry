@@ -1,0 +1,31 @@
+{
+  "name": "ContestEntry",
+  "type": "object",
+  "properties": {
+    "contest_id": {
+      "type": "string",
+      "description": "Reference to Contest"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "User email"
+    },
+    "score": {
+      "type": "integer",
+      "description": "Score achieved in contest"
+    },
+    "time_taken": {
+      "type": "integer",
+      "description": "Time taken in seconds"
+    },
+    "rank": {
+      "type": "integer",
+      "description": "User's rank in contest"
+    }
+  },
+  "required": [
+    "contest_id",
+    "user_email",
+    "score"
+  ]
+}

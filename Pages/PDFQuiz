@@ -1,0 +1,182 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Upload, FileText, Loader2, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+
+import PDFUploadZone from "../components/pdf/PDFUploadZone";
+import GeneratedQuiz from "../components/pdf/GeneratedQuiz";
+
+export default function PDFQuiz() {
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [quiz, setQuiz] = useState(null);
+  const [error, setError] = useState(null);
+
+  const handleFileSelect = (selectedFile) => {
+    setFile(selectedFile);
+    setError(null);
+  };
+
+  const generateQuiz = async () => {
+    if (!file) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+
+      const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
+        file_url,
+        json_schema: {
+          type: "object",
+          properties: {
+            content: { type: "string", description: "Full text content from the document" }
+          }
+        }
+      });
+
+      if (extractResult.status !== "success") {
+        throw new Error("Failed to extract content from PDF");
+      }
+
+      const content = extractResult.output.content;
+
+      const quizResult = await base44.integrations.Core.InvokeLLM({
+        prompt: `Based on this educational content, generate a comprehensive quiz with different question types:
+
+Content: ${content}
+
+Generate exactly 10 questions in the following format:
+- 5 Multiple Choice Questions (MCQs) with 4 options each
+- 3 Fill in the Blank questions
+- 2 Match the Following questions with 4 items each
+
+For each question, provide:
+1. The question text
+2. The correct answer
+3. A detailed explanation
+
+Make the questions cover key concepts from the content and ensure they are educational and engaging.`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            questions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  type: { type: "string", enum: ["mcq", "fill_blank", "match"] },
+                  question_text: { type: "string" },
+                  options: { type: "array", items: { type: "string" } },
+                  correct_answer: { type: "string" },
+                  explanation: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      setQuiz(quizResult.questions);
+    } catch (err) {
+      setError("Failed to generate quiz. Please try again.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetQuiz = () => {
+    setFile(null);
+    setQuiz(null);
+    setError(null);
+  };
+
+  if (quiz) {
+    return <GeneratedQuiz questions={quiz} onReset={resetQuiz} />;
+  }
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+            AI-Powered PDF Quiz Generator
+          </h1>
+          <p className="text-gray-600">Upload your study notes and get an instant quiz!</p>
+        </motion.div>
+
+        <Card className="shadow-xl border-none">
+          <CardHeader className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="w-6 h-6" />
+              Transform Your Notes into Quizzes
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            {!file ? (
+              <PDFUploadZone onFileSelect={handleFileSelect} />
+            ) : (
+              <div className="space-y-6">
+                <div className="flex items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl">
+                  <FileText className="w-12 h-12 text-blue-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">{file.name}</p>
+                    <p className="text-sm text-gray-600">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                  </div>
+                  {!loading && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setFile(null)}
+                    >
+                      Change
+                    </Button>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                    {error}
+                  </div>
+                )}
+
+                <Button
+                  onClick={generateQuiz}
+                  disabled={loading}
+                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white py-6 text-lg shadow-lg"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Generating Quiz...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5 mr-2" />
+                      Generate Quiz
+                    </>
+                  )}
+                </Button>
+
+                {loading && (
+                  <div className="text-center">
+                    <p className="text-sm text-gray-600 animate-pulse">
+                      AI is analyzing your content and creating questions...
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

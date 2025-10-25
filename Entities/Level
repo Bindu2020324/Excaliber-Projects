@@ -1,0 +1,32 @@
+{
+  "name": "Level",
+  "type": "object",
+  "properties": {
+    "chapter_id": {
+      "type": "string",
+      "description": "Reference to Chapter"
+    },
+    "level_number": {
+      "type": "integer",
+      "description": "Level number within chapter"
+    },
+    "title": {
+      "type": "string",
+      "description": "Level title/topic"
+    },
+    "content": {
+      "type": "string",
+      "description": "Learning content for this level"
+    },
+    "xp_reward": {
+      "type": "integer",
+      "default": 10,
+      "description": "XP awarded for completing level"
+    }
+  },
+  "required": [
+    "chapter_id",
+    "level_number",
+    "title"
+  ]
+}

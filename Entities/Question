@@ -1,0 +1,48 @@
+{
+  "name": "Question",
+  "type": "object",
+  "properties": {
+    "level_id": {
+      "type": "string",
+      "description": "Reference to Level"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "mcq",
+        "fill_blank",
+        "match"
+      ],
+      "description": "Question type"
+    },
+    "question_text": {
+      "type": "string",
+      "description": "Question text"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Answer options (for MCQ and matching)"
+    },
+    "correct_answer": {
+      "type": "string",
+      "description": "Correct answer"
+    },
+    "explanation": {
+      "type": "string",
+      "description": "Explanation of the correct answer"
+    },
+    "order": {
+      "type": "integer",
+      "description": "Question order in level"
+    }
+  },
+  "required": [
+    "level_id",
+    "type",
+    "question_text",
+    "correct_answer"
+  ]
+}

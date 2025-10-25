@@ -1,0 +1,819 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+
+// Quiz data for "How do Organisms Reproduce?" chapter
+// This data is extracted from the Class 10 Science NCERT textbook
+const reproductionQuizData = {
+  chapterTitle: "How do Organisms Reproduce?",
+  levels: [
+    {
+      level_number: 1,
+      title: "DNA Copying and Reproduction Basics",
+      xp_reward: 10,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "Why is DNA copying an essential part of reproduction?",
+          options: [
+            "To maintain body design features",
+            "To increase organism size",
+            "To change body structure",
+            "To produce energy"
+          ],
+          correct_answer: "To maintain body design features",
+          explanation: "DNA copying ensures that the blueprints for body design are passed from parents to offspring, maintaining the characteristics of the species.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What is the basis for evolution according to the chapter?",
+          options: [
+            "DNA copying errors and variations",
+            "Environmental changes only",
+            "Food availability",
+            "Climate conditions"
+          ],
+          correct_answer: "DNA copying errors and variations",
+          explanation: "The inbuilt tendency for variation during DNA copying in reproduction is the basis for evolution, as these variations help species survive changing conditions.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Why is variation beneficial to a species?",
+          options: [
+            "It ensures survival if environment changes drastically",
+            "It makes organisms larger",
+            "It increases food production",
+            "It helps in faster growth"
+          ],
+          correct_answer: "It ensures survival if environment changes drastically",
+          explanation: "Variations in a population ensure that some individuals can survive if environmental conditions change drastically, like temperature increases due to global warming.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "The chromosomes in the nucleus contain information for inheritance in the form of ___ molecules.",
+          options: [],
+          correct_answer: "DNA",
+          explanation: "DNA (Deoxyribonucleic Acid) molecules in chromosomes carry genetic information from parents to offspring.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "What happens when DNA copying is not accurate?",
+          options: [
+            "Variations are created in offspring",
+            "Organisms die immediately",
+            "Nothing changes",
+            "Growth stops completely"
+          ],
+          correct_answer: "Variations are created in offspring",
+          explanation: "Inaccurate DNA copying creates variations. Some variations may be harmful and cause death, but others create diversity that helps survival.",
+          order: 5
+        }
+      ]
+    },
+    {
+      level_number: 2,
+      title: "Fission - Binary and Multiple",
+      xp_reward: 15,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "In which organism does binary fission occur in any plane?",
+          options: [
+            "Amoeba",
+            "Leishmania",
+            "Plasmodium",
+            "Yeast"
+          ],
+          correct_answer: "Amoeba",
+          explanation: "Amoeba can split in any plane during binary fission because it doesn't have a fixed body structure or orientation.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "Which organism divides into many daughter cells simultaneously?",
+          options: [
+            "Plasmodium",
+            "Amoeba",
+            "Leishmania",
+            "Hydra"
+          ],
+          correct_answer: "Plasmodium",
+          explanation: "Plasmodium (malarial parasite) undergoes multiple fission, dividing into many daughter cells at once.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Leishmania has a whip-like structure. How does this affect its binary fission?",
+          options: [
+            "Fission occurs in a definite orientation",
+            "Fission can occur in any direction",
+            "Fission doesn't occur",
+            "Fission occurs very slowly"
+          ],
+          correct_answer: "Fission occurs in a definite orientation",
+          explanation: "Due to the whip-like structure at one end, binary fission in Leishmania occurs in a specific orientation relative to this structure.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "Yeast reproduces by putting out small ___ that separate and grow further.",
+          options: [],
+          correct_answer: "buds",
+          explanation: "Yeast reproduces through budding, where small buds develop and eventually separate to become new individuals.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "What is the main difference between binary and multiple fission?",
+          options: [
+            "Binary produces 2 cells, multiple produces many cells",
+            "Binary is faster than multiple",
+            "Binary requires more energy",
+            "Multiple fission doesn't occur in unicellular organisms"
+          ],
+          correct_answer: "Binary produces 2 cells, multiple produces many cells",
+          explanation: "Binary fission splits one cell into two equal daughter cells, while multiple fission produces many daughter cells simultaneously.",
+          order: 5
+        }
+      ]
+    },
+    {
+      level_number: 3,
+      title: "Fragmentation and Regeneration",
+      xp_reward: 15,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "Which organism reproduces through fragmentation?",
+          options: [
+            "Spirogyra",
+            "Hydra",
+            "Planaria",
+            "Amoeba"
+          ],
+          correct_answer: "Spirogyra",
+          explanation: "Spirogyra simply breaks up into smaller fragments upon maturation, and these fragments grow into new individuals.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What is regeneration?",
+          options: [
+            "Growing a complete organism from body parts",
+            "Growing taller",
+            "Producing seeds",
+            "Changing color"
+          ],
+          correct_answer: "Growing a complete organism from body parts",
+          explanation: "Regeneration is the ability of organisms like Hydra and Planaria to grow into complete organisms from cut body pieces.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Is regeneration the same as reproduction?",
+          options: [
+            "No, organisms don't normally depend on being cut to reproduce",
+            "Yes, they are exactly the same",
+            "Yes, all organisms use it",
+            "No, regeneration is faster"
+          ],
+          correct_answer: "No, organisms don't normally depend on being cut to reproduce",
+          explanation: "Regeneration is not the same as reproduction because most organisms don't normally depend on being cut up to reproduce.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "Regeneration is carried out by ___ cells that proliferate and make different cell types.",
+          options: [],
+          correct_answer: "specialised",
+          explanation: "Specialised cells in organisms like Hydra and Planaria can proliferate and differentiate to form various tissues during regeneration.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "Why can't complex multicellular organisms simply divide cell-by-cell?",
+          options: [
+            "Tissues and organs need to be at definite positions",
+            "They don't have enough cells",
+            "It would be too fast",
+            "They lack DNA"
+          ],
+          correct_answer: "Tissues and organs need to be at definite positions",
+          explanation: "Complex organisms have specialised cells organised as tissues and organs at definite positions, so cell-by-cell division would be impractical.",
+          order: 5
+        }
+      ]
+    },
+    {
+      level_number: 4,
+      title: "Budding, Vegetative Propagation & Spores",
+      xp_reward: 15,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "How does budding occur in Hydra?",
+          options: [
+            "A bud develops as an outgrowth and detaches when mature",
+            "The organism splits in half",
+            "Spores are released",
+            "Seeds are formed"
+          ],
+          correct_answer: "A bud develops as an outgrowth and detaches when mature",
+          explanation: "In Hydra, a bud develops due to repeated cell division at one site, matures into a tiny individual, and then detaches to become independent.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What is an advantage of vegetative propagation?",
+          options: [
+            "Plants can bear flowers and fruits earlier",
+            "Plants grow taller",
+            "Plants need less water",
+            "Plants change color"
+          ],
+          correct_answer: "Plants can bear flowers and fruits earlier",
+          explanation: "Plants raised by vegetative propagation can bear flowers and fruits earlier than those produced from seeds, and maintain all parent characteristics.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Where are spores produced in Rhizopus (bread mould)?",
+          options: [
+            "In sporangia on stick-like structures",
+            "In roots",
+            "In leaves",
+            "In flowers"
+          ],
+          correct_answer: "In sporangia on stick-like structures",
+          explanation: "Rhizopus produces spores in sporangia (tiny blobs on stick structures) which contain cells that can develop into new individuals.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "In tissue culture, cells are placed in an artificial medium to form a small group called ___.",
+          options: [],
+          correct_answer: "callus",
+          explanation: "In tissue culture, removed cells rapidly divide in artificial medium to form a callus, which is then treated to grow into mature plants.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "Which plant can reproduce from leaf notches?",
+          options: [
+            "Bryophyllum",
+            "Rose",
+            "Mango",
+            "Wheat"
+          ],
+          correct_answer: "Bryophyllum",
+          explanation: "Bryophyllum produces buds in notches along its leaf margins, which fall on soil and develop into new plants.",
+          order: 5
+        },
+        {
+          type: "mcq",
+          question_text: "Why do spores have thick walls?",
+          options: [
+            "To protect until they find moist surface",
+            "To help them fly",
+            "To make them colorful",
+            "To increase their size"
+          ],
+          correct_answer: "To protect until they find moist surface",
+          explanation: "Spores are covered by thick protective walls that keep them safe until they come into contact with a suitable moist surface for growth.",
+          order: 6
+        }
+      ]
+    },
+    {
+      level_number: 5,
+      title: "Sexual Reproduction Fundamentals",
+      xp_reward: 15,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "What is the main advantage of sexual reproduction over asexual reproduction?",
+          options: [
+            "It creates more variations through DNA combination",
+            "It is faster",
+            "It requires less energy",
+            "It produces more offspring"
+          ],
+          correct_answer: "It creates more variations through DNA combination",
+          explanation: "Sexual reproduction combines DNA from two individuals, creating novel combinations of variations that help species adapt and survive.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What process creates germ-cells with half the number of chromosomes?",
+          options: [
+            "Meiosis",
+            "Mitosis",
+            "Binary fission",
+            "Budding"
+          ],
+          correct_answer: "Meiosis",
+          explanation: "Meiosis is a special cell division that creates germ-cells with half the number of chromosomes, preventing DNA doubling in each generation.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Which germ-cell is larger and contains food stores?",
+          options: [
+            "Female gamete",
+            "Male gamete",
+            "Both are equal",
+            "Neither contains food"
+          ],
+          correct_answer: "Female gamete",
+          explanation: "The female gamete is larger and contains food stores for the developing embryo, while the male gamete is smaller and motile.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "Sexual reproduction involves combining ___ from two different individuals.",
+          options: [],
+          correct_answer: "DNA",
+          explanation: "Sexual reproduction combines DNA from two individuals, creating offspring with genetic material from both parents.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "When germ-cells from two individuals fuse, what is formed?",
+          options: [
+            "Zygote",
+            "Spore",
+            "Bud",
+            "Fragment"
+          ],
+          correct_answer: "Zygote",
+          explanation: "The fusion of male and female germ-cells during fertilisation creates a zygote, which develops into a new individual.",
+          order: 5
+        }
+      ]
+    },
+    {
+      level_number: 6,
+      title: "Reproduction in Flowering Plants",
+      xp_reward: 20,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "What is the male reproductive part of a flower?",
+          options: [
+            "Stamen",
+            "Pistil",
+            "Sepal",
+            "Petal"
+          ],
+          correct_answer: "Stamen",
+          explanation: "Stamen is the male reproductive part that produces pollen grains containing male germ-cells.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What are the three parts of the pistil?",
+          options: [
+            "Stigma, style, and ovary",
+            "Anther, filament, and petal",
+            "Sepal, petal, and stamen",
+            "Root, stem, and leaf"
+          ],
+          correct_answer: "Stigma, style, and ovary",
+          explanation: "The pistil consists of the stigma (top, sticky part), style (middle elongated part), and ovary (swollen bottom containing ovules).",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "What is the transfer of pollen within the same flower called?",
+          options: [
+            "Self-pollination",
+            "Cross-pollination",
+            "Fertilisation",
+            "Germination"
+          ],
+          correct_answer: "Self-pollination",
+          explanation: "Self-pollination occurs when pollen is transferred within the same flower, while cross-pollination involves transfer between different flowers.",
+          order: 3
+        },
+        {
+          type: "fill_blank",
+          question_text: "After pollination, a ___ tube grows from the pollen grain through the style to reach the ovary.",
+          options: [],
+          correct_answer: "pollen",
+          explanation: "The pollen tube grows out of the pollen grain and travels through the style, carrying male germ-cells to the ovules in the ovary.",
+          order: 4
+        },
+        {
+          type: "mcq",
+          question_text: "After fertilisation, what does the ovule develop into?",
+          options: [
+            "Seed",
+            "Fruit",
+            "Flower",
+            "Root"
+          ],
+          correct_answer: "Seed",
+          explanation: "After fertilisation, the zygote forms an embryo within the ovule, which develops a tough coat and becomes a seed.",
+          order: 5
+        },
+        {
+          type: "mcq",
+          question_text: "What does the ovary become after fertilisation?",
+          options: [
+            "Fruit",
+            "Seed",
+            "Pollen",
+            "Leaf"
+          ],
+          correct_answer: "Fruit",
+          explanation: "The ovary grows rapidly and ripens to form a fruit that protects the seeds inside.",
+          order: 6
+        },
+        {
+          type: "match",
+          question_text: "Match the flower parts with their functions",
+          options: ["Produces pollen", "Contains ovules", "Sticky surface for pollen", "Tube connecting stigma to ovary"],
+          correct_answer: "Stamen-Produces pollen, Ovary-Contains ovules, Stigma-Sticky surface for pollen, Style-Tube connecting stigma to ovary",
+          explanation: "Each flower part has a specific role in reproduction: stamen makes pollen, ovary holds ovules, stigma receives pollen, and style connects them.",
+          order: 7
+        }
+      ]
+    },
+    {
+      level_number: 7,
+      title: "Puberty and Human Reproductive Systems",
+      xp_reward: 20,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "What is the period of sexual maturation during adolescence called?",
+          options: [
+            "Puberty",
+            "Childhood",
+            "Adulthood",
+            "Infancy"
+          ],
+          correct_answer: "Puberty",
+          explanation: "Puberty is the period during adolescence when reproductive tissues mature and secondary sexual characteristics appear.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "Where are sperms produced in males?",
+          options: [
+            "Testes",
+            "Penis",
+            "Urethra",
+            "Bladder"
+          ],
+          correct_answer: "Testes",
+          explanation: "Sperms are formed in the testes, which are located in the scrotum outside the body cavity for optimal temperature.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "Why are testes located outside the abdominal cavity?",
+          options: [
+            "Sperm formation requires lower temperature",
+            "To save space inside",
+            "For protection",
+            "For better blood flow"
+          ],
+          correct_answer: "Sperm formation requires lower temperature",
+          explanation: "Testes are in the scrotum because sperm formation requires a temperature lower than normal body temperature.",
+          order: 3
+        },
+        {
+          type: "mcq",
+          question_text: "Where are eggs produced in females?",
+          options: [
+            "Ovaries",
+            "Uterus",
+            "Fallopian tubes",
+            "Vagina"
+          ],
+          correct_answer: "Ovaries",
+          explanation: "Eggs (female germ-cells) are made in the ovaries, which also produce hormones.",
+          order: 4
+        },
+        {
+          type: "fill_blank",
+          question_text: "The tube that carries the egg from ovary to uterus is called ___ or fallopian tube.",
+          options: [],
+          correct_answer: "oviduct",
+          explanation: "The oviduct (or fallopian tube) is a thin tube that carries the egg from ovary to uterus, where fertilisation typically occurs.",
+          order: 5
+        },
+        {
+          type: "mcq",
+          question_text: "What is the elastic bag-like structure where the embryo develops?",
+          options: [
+            "Uterus",
+            "Ovary",
+            "Vagina",
+            "Fallopian tube"
+          ],
+          correct_answer: "Uterus",
+          explanation: "The uterus is an elastic bag-like structure where the fertilised egg implants and the embryo develops into a fetus.",
+          order: 6
+        },
+        {
+          type: "mcq",
+          question_text: "Which glands add secretions to help sperm transport?",
+          options: [
+            "Prostate and seminal vesicles",
+            "Liver and pancreas",
+            "Kidneys and bladder",
+            "Lungs and heart"
+          ],
+          correct_answer: "Prostate and seminal vesicles",
+          explanation: "The prostate gland and seminal vesicles add secretions that make sperm transport easier and provide nutrition.",
+          order: 7
+        }
+      ]
+    },
+    {
+      level_number: 8,
+      title: "Fertilisation, Development & Reproductive Health",
+      xp_reward: 25,
+      questions: [
+        {
+          type: "mcq",
+          question_text: "Where does fertilisation typically occur in humans?",
+          options: [
+            "Fallopian tube (oviduct)",
+            "Uterus",
+            "Ovary",
+            "Vagina"
+          ],
+          correct_answer: "Fallopian tube (oviduct)",
+          explanation: "Sperms travel upward and typically encounter the egg in the oviduct, where fertilisation occurs.",
+          order: 1
+        },
+        {
+          type: "mcq",
+          question_text: "What is the tissue that provides nutrition from mother to embryo?",
+          options: [
+            "Placenta",
+            "Umbilical cord alone",
+            "Uterine wall",
+            "Amniotic fluid"
+          ],
+          correct_answer: "Placenta",
+          explanation: "The placenta is a disc embedded in the uterine wall with villi that allow glucose and oxygen to pass from mother to embryo.",
+          order: 2
+        },
+        {
+          type: "mcq",
+          question_text: "How long does embryo development take in humans?",
+          options: [
+            "Approximately 9 months",
+            "3 months",
+            "12 months",
+            "6 months"
+          ],
+          correct_answer: "Approximately 9 months",
+          explanation: "The development of a child inside the mother's body takes approximately nine months from fertilisation to birth.",
+          order: 3
+        },
+        {
+          type: "mcq",
+          question_text: "What happens if the egg is not fertilised?",
+          options: [
+            "It dies and menstruation occurs",
+            "It remains for next month",
+            "It divides on its own",
+            "It grows larger"
+          ],
+          correct_answer: "It dies and menstruation occurs",
+          explanation: "An unfertilised egg lives for about one day. The uterine lining breaks down and is released as menstruation.",
+          order: 4
+        },
+        {
+          type: "fill_blank",
+          question_text: "The monthly cycle where the uterine lining breaks down is called ___.",
+          options: [],
+          correct_answer: "menstruation",
+          explanation: "Menstruation is the monthly cycle (roughly 28 days) where the unused uterine lining is shed as blood and mucous, lasting 2-8 days.",
+          order: 5
+        },
+        {
+          type: "mcq",
+          question_text: "Which contraceptive method creates a mechanical barrier?",
+          options: [
+            "Condom",
+            "Oral pills",
+            "Copper-T",
+            "Surgery"
+          ],
+          correct_answer: "Condom",
+          explanation: "Condoms create a physical barrier preventing sperm from reaching the egg, and also help prevent sexually transmitted diseases.",
+          order: 6
+        },
+        {
+          type: "mcq",
+          question_text: "How do oral contraceptive pills work?",
+          options: [
+            "They change hormonal balance to prevent egg release",
+            "They kill sperms",
+            "They block fallopian tubes",
+            "They thicken uterine wall"
+          ],
+          correct_answer: "They change hormonal balance to prevent egg release",
+          explanation: "Oral pills change the body's hormonal balance so eggs are not released, preventing fertilisation. They can have side effects.",
+          order: 7
+        },
+        {
+          type: "mcq",
+          question_text: "What is the advantage of a condom over other contraceptive methods?",
+          options: [
+            "It also helps prevent sexually transmitted diseases",
+            "It is permanent",
+            "It increases fertility",
+            "It has no side effects"
+          ],
+          correct_answer: "It also helps prevent sexually transmitted diseases",
+          explanation: "Besides preventing pregnancy, condoms help prevent transmission of bacterial and viral sexually transmitted infections like HIV-AIDS.",
+          order: 8
+        }
+      ]
+    }
+  ]
+};
+
+export default function AdminSetup() {
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState([]);
+  const [error, setError] = useState(null);
+
+  const addStatus = (message, type = "info") => {
+    setStatus(prev => [...prev, { message, type, time: new Date().toLocaleTimeString() }]);
+  };
+
+  const setupReproductionQuiz = async () => {
+    setLoading(true);
+    setStatus([]);
+    setError(null);
+
+    try {
+      addStatus("Starting quiz setup...", "info");
+
+      // Find Science subject for Class 10
+      addStatus("Finding Science subject for Class 10...", "info");
+      const subjects = await base44.entities.Subject.filter({ 
+        class_number: 10,
+        name: "Science"
+      });
+
+      if (subjects.length === 0) {
+        throw new Error("Science subject for Class 10 not found. Please create it first.");
+      }
+
+      const scienceSubject = subjects[0];
+      addStatus(`Found Science subject: ${scienceSubject.id}`, "success");
+
+      // Find "How do Organisms Reproduce?" chapter
+      addStatus("Finding 'How do Organisms Reproduce?' chapter...", "info");
+      const chapters = await base44.entities.Chapter.filter({
+        subject_id: scienceSubject.id,
+        title: "How do Organisms Reproduce?"
+      });
+
+      if (chapters.length === 0) {
+        throw new Error("Chapter 'How do Organisms Reproduce?' not found. Please create it first.");
+      }
+
+      const chapter = chapters[0];
+      addStatus(`Found chapter: ${chapter.id}`, "success");
+
+      // Create levels and questions
+      for (const levelData of reproductionQuizData.levels) {
+        addStatus(`Creating Level ${levelData.level_number}: ${levelData.title}...`, "info");
+        
+        const level = await base44.entities.Level.create({
+          chapter_id: chapter.id,
+          level_number: levelData.level_number,
+          title: levelData.title,
+          xp_reward: levelData.xp_reward,
+          content: `Complete this level about ${levelData.title}`
+        });
+
+        addStatus(`Created level ${levelData.level_number}`, "success");
+
+        // Create questions for this level
+        for (const questionData of levelData.questions) {
+          await base44.entities.Question.create({
+            level_id: level.id,
+            type: questionData.type,
+            question_text: questionData.question_text,
+            options: questionData.options,
+            correct_answer: questionData.correct_answer,
+            explanation: questionData.explanation,
+            order: questionData.order
+          });
+        }
+
+        addStatus(`Created ${levelData.questions.length} questions for level ${levelData.level_number}`, "success");
+      }
+
+      // Update chapter with total levels
+      await base44.entities.Chapter.update(chapter.id, {
+        total_levels: reproductionQuizData.levels.length
+      });
+
+      addStatus("✅ Quiz setup completed successfully!", "success");
+
+    } catch (err) {
+      setError(err.message);
+      addStatus(`❌ Error: ${err.message}`, "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <Card>
+          <CardHeader>
+            <CardTitle>Admin Setup - Load Quiz Data</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <Alert>
+              <AlertDescription>
+                This tool will load the complete quiz for "How do Organisms Reproduce?" chapter from the NCERT PDF.
+                Make sure the Science subject and chapter are already created before running this.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-2">
+              <h3 className="font-semibold">What will be created:</h3>
+              <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
+                <li>8 levels covering all topics from the chapter</li>
+                <li>40+ questions (MCQ, Fill in the Blank, Match the Following)</li>
+                <li>Level-based progression (unlock next after completing previous)</li>
+                <li>Detailed explanations for each question</li>
+              </ul>
+            </div>
+
+            <Button
+              onClick={setupReproductionQuiz}
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Setting up quiz...
+                </>
+              ) : (
+                "Load Quiz Data"
+              )}
+            </Button>
+
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {status.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm">Setup Progress</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                    {status.map((item, index) => (
+                      <div key={index} className="flex items-start gap-2 text-sm">
+                        {item.type === "success" && <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5" />}
+                        {item.type === "error" && <AlertCircle className="w-4 h-4 text-red-500 mt-0.5" />}
+                        {item.type === "info" && <div className="w-4 h-4 rounded-full border-2 border-blue-500 mt-0.5" />}
+                        <div className="flex-1">
+                          <span className="text-gray-500 text-xs mr-2">{item.time}</span>
+                          <span className={
+                            item.type === "success" ? "text-green-700" :
+                            item.type === "error" ? "text-red-700" :
+                            "text-gray-700"
+                          }>{item.message}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

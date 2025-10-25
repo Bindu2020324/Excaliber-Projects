@@ -1,0 +1,39 @@
+{
+  "name": "Chapter",
+  "type": "object",
+  "properties": {
+    "subject_id": {
+      "type": "string",
+      "description": "Reference to Subject"
+    },
+    "title": {
+      "type": "string",
+      "description": "Chapter title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Chapter description"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "description": "Difficulty level"
+    },
+    "total_levels": {
+      "type": "integer",
+      "description": "Total number of levels in chapter"
+    },
+    "order": {
+      "type": "integer",
+      "description": "Display order"
+    }
+  },
+  "required": [
+    "subject_id",
+    "title"
+  ]
+}

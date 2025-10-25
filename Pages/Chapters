@@ -1,0 +1,188 @@
+import React from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, Play, Lock, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+
+export default function Chapters() {
+  const navigate = useNavigate();
+  const urlParams = new URLSearchParams(window.location.search);
+  const subjectId = urlParams.get('subjectId');
+
+  const { data: subject } = useQuery({
+    queryKey: ['subject', subjectId],
+    queryFn: async () => {
+      const subjects = await base44.entities.Subject.list();
+      return subjects.find(s => s.id === subjectId);
+    },
+    enabled: !!subjectId,
+  });
+
+  const { data: chapters, isLoading } = useQuery({
+    queryKey: ['chapters', subjectId],
+    queryFn: () => base44.entities.Chapter.filter({ subject_id: subjectId }, 'order'),
+    enabled: !!subjectId,
+    initialData: [],
+  });
+
+  const { data: user } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: allProgress } = useQuery({
+    queryKey: ['allProgress', user?.email],
+    queryFn: () => base44.entities.UserProgress.filter({ user_email: user.email }),
+    enabled: !!user,
+    initialData: [],
+  });
+
+  const { data: allLevels } = useQuery({
+    queryKey: ['allLevels', chapters],
+    queryFn: async () => {
+      if (chapters.length === 0) return [];
+      const chapterIds = chapters.map(c => c.id);
+      const levels = await base44.entities.Level.list();
+      return levels.filter(l => chapterIds.includes(l.chapter_id));
+    },
+    enabled: chapters.length > 0,
+    initialData: [],
+  });
+
+  const getChapterProgress = (chapterId) => {
+    const chapterLevels = allLevels.filter(l => l.chapter_id === chapterId);
+    if (chapterLevels.length === 0) return 0;
+    
+    const completed = chapterLevels.filter(l => 
+      allProgress.some(p => p.level_id === l.id && p.completed)
+    ).length;
+    
+    return (completed / chapterLevels.length) * 100;
+  };
+
+  const difficultyColors = {
+    'Easy': 'from-green-500 to-emerald-500',
+    'Medium': 'from-yellow-500 to-orange-500',
+    'Hard': 'from-red-500 to-pink-500'
+  };
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-5xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <Button
+            variant="ghost"
+            onClick={() => navigate(createPageUrl("Subjects"))}
+            className="mb-4"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Subjects
+          </Button>
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+            {subject?.name} Chapters
+          </h1>
+          <p className="text-gray-600">Master each chapter one level at a time</p>
+        </motion.div>
+
+        {isLoading ? (
+          <div className="space-y-4">
+            {Array(5).fill(0).map((_, i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-6">
+                  <div className="h-6 bg-gray-200 rounded mb-3"></div>
+                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-3"></div>
+                  <div className="h-2 bg-gray-200 rounded"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : chapters.length > 0 ? (
+          <div className="space-y-4">
+            {chapters.map((chapter, index) => {
+              const progress = getChapterProgress(chapter.id);
+              const isCompleted = progress === 100;
+              
+              return (
+                <motion.div
+                  key={chapter.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  whileHover={{ scale: 1.02 }}
+                >
+                  <Card 
+                    className="cursor-pointer shadow-md hover:shadow-lg transition-all border-none overflow-hidden"
+                    onClick={() => navigate(createPageUrl(`Levels?chapterId=${chapter.id}`))}
+                  >
+                    <div className={`h-2 bg-gradient-to-r ${difficultyColors[chapter.difficulty]}`}></div>
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <h3 className="text-xl font-bold text-gray-900">
+                              Chapter {index + 1}: {chapter.title}
+                            </h3>
+                            {isCompleted && (
+                              <CheckCircle2 className="w-6 h-6 text-green-500" />
+                            )}
+                          </div>
+                          <p className="text-gray-600 mb-3">{chapter.description}</p>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge className={`bg-gradient-to-r ${difficultyColors[chapter.difficulty]} text-white`}>
+                              {chapter.difficulty}
+                            </Badge>
+                            <Badge variant="outline">
+                              {chapter.total_levels || allLevels.filter(l => l.chapter_id === chapter.id).length} Levels
+                            </Badge>
+                          </div>
+                        </div>
+                        <Button
+                          size="icon"
+                          className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 shadow-lg"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(createPageUrl(`Levels?chapterId=${chapter.id}`));
+                          }}
+                        >
+                          {progress > 0 ? <Play className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+                        </Button>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm text-gray-600">
+                          <span>Progress</span>
+                          <span className="font-semibold">{Math.round(progress)}%</span>
+                        </div>
+                        <Progress value={progress} className="h-2" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        ) : (
+          <Card className="bg-gradient-to-br from-gray-50 to-gray-100 border-none shadow-lg">
+            <CardContent className="p-12 text-center">
+              <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-12 h-12 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">No Chapters Available</h3>
+              <p className="text-gray-600">Chapters for this subject will be added soon!</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

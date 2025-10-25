@@ -1,0 +1,42 @@
+{
+  "name": "Contest",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Contest title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Contest description"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Contest start time"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Contest end time"
+    },
+    "class_number": {
+      "type": "integer",
+      "description": "Class for this contest"
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Subject for contest"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether contest is active"
+    }
+  },
+  "required": [
+    "title",
+    "start_date",
+    "end_date"
+  ]
+}

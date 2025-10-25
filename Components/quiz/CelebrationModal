@@ -1,0 +1,35 @@
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Sparkles } from "lucide-react";
+
+export default function CelebrationModal({ show }) {
+  const messages = [
+    "Amazing! 🎉",
+    "Perfect! ⭐",
+    "You're on fire! 🔥",
+    "Brilliant! 💡",
+    "Superb! 🌟"
+  ];
+
+  const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.5 }}
+          className="fixed inset-0 flex items-center justify-center pointer-events-none z-50"
+        >
+          <div className="bg-gradient-to-br from-green-400 to-blue-500 text-white px-12 py-8 rounded-3xl shadow-2xl">
+            <div className="flex items-center gap-4">
+              <Sparkles className="w-12 h-12 animate-spin" />
+              <p className="text-4xl font-bold">{randomMessage}</p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -1,0 +1,86 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GraduationCap, ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function Onboarding() {
+  const navigate = useNavigate();
+  const [selectedClass, setSelectedClass] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const classes = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  const handleClassSelect = async () => {
+    if (!selectedClass) return;
+    
+    setLoading(true);
+    try {
+      await base44.auth.updateMe({ class_number: selectedClass });
+      navigate(createPageUrl("Dashboard"));
+    } catch (error) {
+      console.error("Error updating class:", error);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-400 via-blue-400 to-purple-500 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <Card className="w-full max-w-2xl shadow-2xl border-none">
+          <CardHeader className="text-center pb-4">
+            <div className="flex justify-center mb-4">
+              <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                <GraduationCap className="w-10 h-10 text-white" />
+              </div>
+            </div>
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+              Welcome to EduQuest!
+            </CardTitle>
+            <p className="text-gray-600 mt-2">Select your class to begin your learning journey</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-4 gap-3">
+              {classes.map((classNum) => (
+                <motion.button
+                  key={classNum}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setSelectedClass(classNum)}
+                  className={`p-4 rounded-2xl border-2 transition-all duration-200 ${
+                    selectedClass === classNum
+                      ? 'bg-gradient-to-br from-green-500 to-blue-500 border-green-500 text-white shadow-lg'
+                      : 'bg-white border-gray-200 hover:border-green-300 text-gray-700'
+                  }`}
+                >
+                  <div className="text-2xl font-bold">
+                    {classNum}
+                  </div>
+                  <div className="text-xs mt-1">
+                    Class
+                  </div>
+                </motion.button>
+              ))}
+            </div>
+
+            <Button
+              onClick={handleClassSelect}
+              disabled={!selectedClass || loading}
+              className="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white py-6 rounded-2xl shadow-lg text-lg"
+            >
+              {loading ? 'Loading...' : 'Start Learning'}
+              <ArrowRight className="w-5 h-5 ml-2" />
+            </Button>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}

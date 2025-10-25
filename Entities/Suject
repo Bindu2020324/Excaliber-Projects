@@ -1,0 +1,30 @@
+{
+  "name": "Subject",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Subject name"
+    },
+    "class_number": {
+      "type": "integer",
+      "description": "Class number (1-12)"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Icon name for the subject"
+    },
+    "color": {
+      "type": "string",
+      "description": "Theme color for the subject"
+    },
+    "order": {
+      "type": "integer",
+      "description": "Display order"
+    }
+  },
+  "required": [
+    "name",
+    "class_number"
+  ]
+}

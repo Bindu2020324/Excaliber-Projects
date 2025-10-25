@@ -1,0 +1,32 @@
+{
+  "name": "Badge",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "User email"
+    },
+    "badge_type": {
+      "type": "string",
+      "description": "Type of badge earned"
+    },
+    "badge_name": {
+      "type": "string",
+      "description": "Badge display name"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Badge icon"
+    },
+    "earned_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When badge was earned"
+    }
+  },
+  "required": [
+    "user_email",
+    "badge_type",
+    "badge_name"
+  ]
+}

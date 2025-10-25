@@ -1,0 +1,182 @@
+import React from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Play, CheckCircle2, Lock, Star } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function Levels() {
+  const navigate = useNavigate();
+  const urlParams = new URLSearchParams(window.location.search);
+  const chapterId = urlParams.get('chapterId');
+
+  const { data: chapter } = useQuery({
+    queryKey: ['chapter', chapterId],
+    queryFn: async () => {
+      const chapters = await base44.entities.Chapter.list();
+      return chapters.find(c => c.id === chapterId);
+    },
+    enabled: !!chapterId,
+  });
+
+  const { data: levels, isLoading } = useQuery({
+    queryKey: ['levels', chapterId],
+    queryFn: () => base44.entities.Level.filter({ chapter_id: chapterId }, 'level_number'),
+    enabled: !!chapterId,
+    initialData: [],
+  });
+
+  const { data: user } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: progress } = useQuery({
+    queryKey: ['progress', user?.email, chapterId],
+    queryFn: async () => {
+      if (!user) return [];
+      const allProgress = await base44.entities.UserProgress.filter({ user_email: user.email });
+      const levelIds = levels.map(l => l.id);
+      return allProgress.filter(p => levelIds.includes(p.level_id));
+    },
+    enabled: !!user && levels.length > 0,
+    initialData: [],
+  });
+
+  const isLevelCompleted = (levelId) => {
+    return progress.some(p => p.level_id === levelId && p.completed);
+  };
+
+  const isLevelUnlocked = (index) => {
+    if (index === 0) return true;
+    const previousLevel = levels[index - 1];
+    return isLevelCompleted(previousLevel?.id);
+  };
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-3xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <Button
+            variant="ghost"
+            onClick={() => navigate(-1)}
+            className="mb-4"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Chapters
+          </Button>
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+            {chapter?.title}
+          </h1>
+          <p className="text-gray-600">Complete each level to unlock the next one</p>
+        </motion.div>
+
+        {isLoading ? (
+          <div className="space-y-4">
+            {Array(5).fill(0).map((_, i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-6">
+                  <div className="h-6 bg-gray-200 rounded mb-3"></div>
+                  <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : levels.length > 0 ? (
+          <div className="space-y-4">
+            {levels.map((level, index) => {
+              const completed = isLevelCompleted(level.id);
+              const unlocked = isLevelUnlocked(index);
+              
+              return (
+                <motion.div
+                  key={level.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.1 }}
+                  whileHover={unlocked ? { scale: 1.02 } : {}}
+                >
+                  <Card 
+                    className={`shadow-md transition-all border-none overflow-hidden ${
+                      unlocked ? 'cursor-pointer hover:shadow-lg' : 'opacity-60'
+                    }`}
+                    onClick={() => unlocked && navigate(createPageUrl(`Quiz?levelId=${level.id}`))}
+                  >
+                    <div className={`h-2 ${completed ? 'bg-gradient-to-r from-green-500 to-emerald-500' : unlocked ? 'bg-gradient-to-r from-blue-500 to-purple-500' : 'bg-gray-300'}`}></div>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg ${
+                            completed ? 'bg-gradient-to-br from-green-500 to-emerald-500' :
+                            unlocked ? 'bg-gradient-to-br from-blue-500 to-purple-500' :
+                            'bg-gray-300'
+                          }`}>
+                            {completed ? (
+                              <CheckCircle2 className="w-8 h-8 text-white" />
+                            ) : unlocked ? (
+                              <Play className="w-8 h-8 text-white" />
+                            ) : (
+                              <Lock className="w-8 h-8 text-white" />
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="text-xl font-bold text-gray-900 mb-1">
+                              Level {level.level_number}
+                            </h3>
+                            <p className="text-gray-600">{level.title}</p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <Star className="w-4 h-4 text-yellow-500" />
+                              <span className="text-sm font-semibold text-gray-700">
+                                {level.xp_reward} XP
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        {unlocked && (
+                          <Button
+                            size="icon"
+                            className={`shadow-lg ${
+                              completed 
+                                ? 'bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600'
+                                : 'bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600'
+                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(createPageUrl(`Quiz?levelId=${level.id}`));
+                            }}
+                          >
+                            {completed ? '↻' : <Play className="w-5 h-5" />}
+                          </Button>
+                        )}
+                      </div>
+                      {!unlocked && (
+                        <div className="mt-4 p-3 bg-gray-100 rounded-lg flex items-center gap-2">
+                          <Lock className="w-4 h-4 text-gray-500" />
+                          <p className="text-sm text-gray-600">Complete Level {index} to unlock</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        ) : (
+          <Card className="bg-gradient-to-br from-gray-50 to-gray-100 border-none shadow-lg">
+            <CardContent className="p-12 text-center">
+              <h3 className="text-xl font-bold text-gray-900 mb-2">No Levels Available</h3>
+              <p className="text-gray-600">Levels for this chapter will be added soon!</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

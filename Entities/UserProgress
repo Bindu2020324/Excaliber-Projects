@@ -1,0 +1,36 @@
+{
+  "name": "UserProgress",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "User email"
+    },
+    "level_id": {
+      "type": "string",
+      "description": "Reference to Level"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether level is completed"
+    },
+    "score": {
+      "type": "integer",
+      "description": "Score achieved"
+    },
+    "xp_earned": {
+      "type": "integer",
+      "description": "XP earned from this level"
+    },
+    "completion_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When level was completed"
+    }
+  },
+  "required": [
+    "user_email",
+    "level_id"
+  ]
+}
